@@ -1,0 +1,91 @@
+<section class="mtroops-splashWindow">
+  <div class="mtroops-splashPanel">
+    <div class="mtroops-splashPanelInner">
+      <header class="mtroops-homeHeader">
+        <div>
+          <h2 class="mtroops-homeTitle"><i class="fa-solid fa-people-group"></i> Muerte's Troops</h2>
+          <p class="mtroops-homeTagline">Native PF2e troop rules with a true sixteen-figure battlefield formation.</p>
+        </div>
+        <div class="mtroops-homeBadges">
+          <span><strong>MT</strong> v{{version}}</span>
+          <span>PF2e</span>
+          <span>Foundry 14+</span>
+        </div>
+      </header>
+
+      <div class="mtroops-homeGrid">
+        <section class="mtroops-homeCard">
+          <h3>How It Works</h3>
+          <p>
+            Drag a PF2e NPC with the <strong>troop</strong> trait onto a square-grid scene.
+            PF2e creates its native troop and Muerte's Troops expands it into sixteen linked 1&times;1 figures.
+          </p>
+          <ul>
+            <li>Full strength: sixteen figures in a 4&times;4 formation</li>
+            <li>First threshold: twelve figures remain</li>
+            <li>Second threshold: eight figures remain</li>
+            <li>Zero HP: the primary figure remains for native encounter and defeated-state handling</li>
+          </ul>
+        </section>
+
+        <section class="mtroops-homeCard">
+          <h3>Native V14 Integration</h3>
+          <ul>
+            <li>PF2e remains authoritative for troop HP and thresholds</li>
+            <li>Shared synthetic actors and elite/weak updates remain synchronized</li>
+            <li>Native troop combatant, initiative, and turn markers are preserved</li>
+            <li>Each removed threshold segment is exactly four character tokens</li>
+          </ul>
+        </section>
+
+        <section class="mtroops-homeCard">
+          <h3>Current Settings</h3>
+          <p><strong>Automatic threshold removal:</strong> {{#if automaticThresholds}}On{{else}}Off{{/if}}</p>
+          <p><strong>Threshold notifications:</strong> {{#if thresholdNotifications}}On{{else}}Off{{/if}}</p>
+          <div class="mtroops-homeButtons">
+            {{#if isGM}}
+              <button type="button" class="mtroops-homeBtn" data-action="open-settings">
+                <i class="fa-solid fa-gear"></i> Module Settings
+              </button>
+            {{/if}}
+            <button type="button" class="mtroops-homeBtn" data-action="close-splash">
+              <i class="fa-solid fa-xmark"></i> Close
+            </button>
+          </div>
+        </section>
+
+        <section class="mtroops-homeCard">
+          <h3>Table Controls</h3>
+          <p>Select any figure in a troop and use <strong>Form Up Selected Troop</strong> in the token controls.</p>
+          {{#if isGM}}
+            <div class="mtroops-homeButtons">
+              <button type="button" class="mtroops-homeBtn" data-action="form-up">
+                <i class="fa-solid fa-people-arrows-left-right"></i> Form Up Selected Troop
+              </button>
+            </div>
+          {{/if}}
+        </section>
+
+        <section class="mtroops-homeCard mtroops-homeSpan2">
+          <h3>Created by Muerte</h3>
+          <div class="mtroops-homeAuthor">Professional GM &bull; PF2e Specialist &bull; Foundry Module Developer &bull; USMC Veteran</div>
+          <div class="mtroops-homeLinks">
+            <a class="mtroops-homePill" href="https://startplaying.games/gm/muerte" target="_blank" rel="noopener noreferrer">
+              <i class="fa-solid fa-dice-d20"></i> StartPlaying Profile
+            </a>
+            <a class="mtroops-homePill" href="https://discord.gg/e3HCrdY5XN" target="_blank" rel="noopener noreferrer">
+              <i class="fa-brands fa-discord"></i> Discord Community
+            </a>
+            <a class="mtroops-homePill" href="https://www.patreon.com/c/Muerte0666" target="_blank" rel="noopener noreferrer">
+              <i class="fa-brands fa-patreon"></i> Join my Patreon
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <footer class="mtroops-homeFooter">
+        Home/Splash appears once per release unless the startup setting is enabled.
+      </footer>
+    </div>
+  </div>
+</section>

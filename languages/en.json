@@ -1,0 +1,27 @@
+{
+  "MUERTES_TROOPS": {
+    "Name": "Muerte's Troops",
+    "Settings": {
+      "AutomaticThresholds": {
+        "Name": "Automatically remove troop figures",
+        "Hint": "Remove one four-figure segment whenever a native PF2e troop crosses an HP threshold."
+      },
+      "Notifications": {
+        "Name": "Show threshold notifications",
+        "Hint": "Show a GM notification when figures are removed at a troop threshold."
+      }
+    },
+    "Controls": {
+      "FormUp": "Form Up Selected Troop"
+    },
+    "Errors": {
+      "GMOnly": "Only a GM can manage troop formations.",
+      "SelectTroop": "Select one token belonging to a PF2e troop."
+    },
+    "Info": {
+      "Expanded": "{name} formed up as {count} Medium figures.",
+      "Removed": "{name} crossed a threshold and lost {count} figures.",
+      "Formed": "{name} formed up."
+    }
+  }
+}

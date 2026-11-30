@@ -1,0 +1,25 @@
+{
+  "product": "muertes-troops",
+  "version": "14.0.4",
+  "repository": "muerte0666/muertes-troops",
+  "zip_sha256": "86fdf1236c253c98d15ba98966a96cccea48ff103d5ed4c7ddbafe81aac394d5",
+  "files": {
+    "CHANGELOG.md": "d85acb88f255bab63dc5156989333d82515c2d081a51fcf79a814f95777ee3a1",
+    "languages/en.json": "461fba316640fe207b57e6d4af5b6c673bcd2e7e9b17bb4c2ae658a49338e842",
+    "LICENSE": "18e6b328b223c5df6e3a6eed61432e1f98d351931d421a159441755c64dff29f",
+    "module.json": "b0756866aa2ae48942c3f75b45661f15cc5f67bf6155d8e703b4bfdd3d13bbe4",
+    "README.md": "2f641bee2a7035c5b78b9e5c63309f7d29eb79de4f47b824297e1047c47a77e1",
+    "scripts/constants.js": "f9b511735ab6a67308a629cdba54f19354beada8ab4d3e6880493cd6ffff3efe",
+    "scripts/controls.js": "c59aeb6534d3329b1b50782442df0286c1da701da7d3968a16b2da744e7d0f7f",
+    "scripts/home-app.js": "725ac93c2127b581553c73726e072767c0eb7fa56e8a519dc314228c2c834aac",
+    "scripts/main.js": "6dd5d5882c984bc52a8685d6d30700f6a239608e27b52ad633a6e46c39c1318e",
+    "scripts/settings.js": "a3fec503c1e2b2799c2582b8610de8572b6d134f22e20aff458d487fa93c4148",
+    "scripts/troop-engine.js": "1d4d591302b229e0379da04250e249c25dc6f48747864c4298e0285863fdf92e",
+    "styles/muertes-troops.css": "9f9b89dbbd6eda1066df1472630376f5b898fa33cfb8dabc1b2f6eb7effaf01e",
+    "templates/home.hbs": "9eec46cc6f21e7deea7cd0d2de5ab60c450911f5bf2c74e183e3fdcee497dd55",
+    "templates/settings-launcher.hbs": "5517627f222b31335d83a99c967bc502ddc1ccebc475dd69af6576fc235de48a",
+    "THIRD-PARTY-NOTICES.md": "01bc535aafd4c300070f7119b45432c3e74d35cbd124b94cebc4be1ea60c838a",
+    "MMDS-INSTALL.txt": "f09994a8dfb4a2e1b6028f4f202e7f9eeb10dea17c87a03e5c0f52d845ffa4d9"
+  },
+  "publication_authorized": false
+}
