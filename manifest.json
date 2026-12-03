@@ -1,0 +1,46 @@
+{
+  "id": "muertes-troops",
+  "title": "Muerte's Troops",
+  "description": "A Foundry VTT 14/PF2e troop formation adapter: native troop segments are displayed as 4x4 Medium figures and lose four figures at each threshold.",
+  "version": "14.0.4",
+  "authors": [
+    {
+      "name": "Muerte"
+    }
+  ],
+  "license": "LICENSE",
+  "readme": "README.md",
+  "changelog": "CHANGELOG.md",
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/muertes-troops.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "languages/en.json"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "14"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "pf2e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "8.0.0"
+        }
+      }
+    ]
+  },
+  "url": "https://github.com/muerte0666/muertes-troops",
+  "manifest": "https://raw.githubusercontent.com/muerte0666/muertes-troops/main/manifest.json",
+  "download": "https://github.com/muerte0666/muertes-troops/releases/download/v14.0.4/muertes-troops-14.0.4.zip"
+}
