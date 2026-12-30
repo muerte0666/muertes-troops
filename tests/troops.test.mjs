@@ -1,0 +1,159 @@
+// How troops behave: expanding, thresholds, forming up, effects, several GMs.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ID, GRID, flag, flags, effect, engine, gm1, gm2, hook, log, names, native, notes, placed, player, reset, segments, setHp, setting, settle, spots, troop, writes, TroopsHomeApp } from './foundry.mjs';
+
+const square = (w, h, x = 5, y = 5) => Array.from({ length: w * h }, (_, i) => `${x + i % w},${y + Math.floor(i / w)}`).sort();
+const primaryOf = tokens => tokens.find(t => flag(t).primary);
+const errors = () => notes.filter(n => n[0] === 'error');
+
+test('a new troop becomes sixteen 1x1 figures in a 4x4 block, four per segment', async () => {
+  const tokens = await placed(reset());
+  assert.deepEqual(spots(tokens), square(4, 4));
+  assert.deepEqual(segments(tokens), { 0: 4, 1: 4, 2: 4, 3: 4 });
+  assert.ok(tokens.every(t => t.width === 1 && t.height === 1 && t.flags.pf2e.linkToActorSize === false && flag(t).managed));
+  assert.equal(tokens.filter(t => flag(t).primary).length, 1);
+});
+
+test('a wounded troop that pf2e places with fewer segments gets four figures for each', async () => {
+  assert.deepEqual(segments(await placed(reset(), { n: 2 })), { 0: 4, 1: 4 });
+});
+
+test('expanding happens once, also when the scene is opened again', async () => {
+  const scene = reset(); await placed(scene);
+  hook('canvasReady'); await settle();
+  assert.equal(troop(scene).length, 16); assert.equal(writes.length, 0);
+});
+
+test('a troop that is already on the map is expanded when its scene is opened', async () => {
+  const scene = reset(); gm1.active = gm2.active = false;
+  scene.actorData.guards = { type: 'npc', traits: ['troop'], hp: 90 };
+  await scene.createEmbeddedDocuments('Token', native(4)); await settle();
+  assert.equal(troop(scene).length, 4);
+  gm1.active = true; hook('canvasReady'); await settle();
+  assert.equal(troop(scene).length, 16);
+});
+
+test('ordinary creatures are left alone', async () => {
+  const scene = reset(); scene.actorData.guards = { type: 'npc', traits: ['humanoid'], hp: 90 };
+  await scene.createEmbeddedDocuments('Token', [{ ...native(1)[0], flags: {} }]); await settle();
+  assert.equal(scene.tokens.size, 1);
+});
+
+test('two troops of the same creature stay apart', async () => {
+  const scene = reset(); const a = await placed(scene), b = await placed(scene, { id: 'T2', x: 20 });
+  await setHp(a[0], 30);
+  assert.equal(troop(scene, 'T1').length, 8); assert.equal(troop(scene, 'T2').length, 16);
+  assert.equal(b[0].actor.hpValue, 90);
+});
+
+for (const [hp, left] of [[61, 16], [60, 12], [31, 12], [30, 8], [1, 8], [0, 1]])
+  test(`a troop with 90 HP that drops to ${hp} has ${left} figures`, async () => {
+    const scene = reset(); const [first] = await placed(scene);
+    await setHp(first, hp);
+    assert.equal(troop(scene).length, left);
+    assert.ok(primaryOf(troop(scene)));
+    assert.deepEqual(errors(), []);
+  });
+
+test('thresholds of odd HP round like pf2e', async () => {
+  const scene = reset(); const [first] = await placed(scene, { hp: 50 });
+  await setHp(first, 34); assert.equal(troop(scene).length, 16);
+  await setHp(first, 33); assert.equal(troop(scene).length, 12);
+  await setHp(first, 17); assert.equal(troop(scene).length, 12);
+  await setHp(first, 16); assert.equal(troop(scene).length, 8);
+});
+
+test('a hit on any figure reaches all once, and removes one segment with one deletion', async () => {
+  const scene = reset(); const tokens = await placed(scene);
+  await setHp(tokens[13], 55);
+  assert.ok(troop(scene).every(t => t.actor.hpValue === 55));
+  assert.equal(writes.filter(w => w === 'updateActor').length, 16);
+  assert.equal(log.filter(o => o.action === 'delete').length, 1);
+  assert.equal(notes.length, 1);
+});
+
+test('the figures that are left close ranks', async () => {
+  const scene = reset(); const [first] = await placed(scene); await setHp(first, 60);
+  assert.deepEqual(spots(troop(scene)), square(4, 3));
+});
+
+test('healing brings no figures back and removes none', async () => {
+  const scene = reset(); const [first] = await placed(scene); await setHp(first, 30); await setHp(first, 90);
+  assert.equal(troop(scene).length, 8); assert.ok(troop(scene).every(t => t.actor.hpValue === 90));
+});
+
+test('nothing is removed while the setting is off; the console command still works', async () => {
+  const scene = reset(); setting('automaticThresholds', false); const [first] = await placed(scene);
+  await setHp(first, 30); assert.equal(troop(scene).length, 16);
+  engine.createTroopApi().sync(first); await settle(); assert.equal(troop(scene).length, 8);
+});
+
+test('a troop in a scene nobody looks at loses its figures too', async () => {
+  const scene = reset(); const [first] = await placed(scene); scene.viewed = false;
+  await setHp(first, 60); assert.equal(troop(scene).length, 12);
+});
+
+test('a second hit while figures are being removed is not lost', async () => {
+  const scene = reset(); const [first] = await placed(scene);
+  await first.actor.update({ 'system.attributes.hp.value': 60 });
+  await new Promise(r => setTimeout(r, 101)); void first.actor.update({ 'system.attributes.hp.value': 20 });
+  await settle(); assert.equal(troop(scene).length, 8); assert.deepEqual(errors(), []);
+});
+
+test('with two GMs only the one with the lowest id writes', async () => {
+  const scene = reset(); game.user = gm2; scene.actorData.guards = { type: 'npc', traits: ['troop'], hp: 90 };
+  await scene.createEmbeddedDocuments('Token', native(4)); await settle(); assert.equal(troop(scene).length, 4);
+  gm1.active = false; hook('canvasReady'); await settle(); assert.equal(troop(scene).length, 16);
+});
+
+test('a player writes nothing and cannot form up', async () => {
+  const scene = reset(); const [first] = await placed(scene); game.user = player;
+  hook('canvasReady'); hook('updateActor', first.actor, { system: { attributes: { hp: { value: 0 } } } }); hook('createItem', { type: 'effect', parent: first.actor }, {});
+  await engine.formUpTroop(first); await settle();
+  assert.deepEqual(writes, []); assert.equal(notes[0][0], 'warn');
+});
+
+test('form up packs a scattered troop, also when another GM asks', async () => {
+  const scene = reset(); const tokens = await placed(scene);
+  tokens.forEach((t, i) => { t._source.x += (i % 5) * 300; }); game.user = gm2;
+  await engine.formUpTroop(tokens[7]); assert.deepEqual(spots(tokens), square(4, 4));
+});
+
+test('form up on nothing or on an ordinary creature only says what to select', async () => {
+  reset(); await engine.formUpTroop(undefined); assert.match(notes[0][1], /SelectTroop/); assert.deepEqual(writes, []);
+});
+
+test('an effect on the primary figure is copied to all, follows changes and is removed with it', async () => {
+  const tokens = await placed(reset()); const primary = primaryOf(tokens);
+  const [bane] = await primary.actor.createEmbeddedDocuments('Item', [effect('Bane')]); await settle();
+  assert.ok(tokens.every(t => names(t).join() === 'Bane'));
+  await bane.update({ 'system.badge.value': 3 }); await settle();
+  assert.ok(tokens.every(t => t.actor.items.contents[0].system.badge.value === 3));
+  await bane.delete(); await settle();
+  assert.ok(tokens.every(t => names(t).length === 0)); assert.deepEqual(errors(), []);
+});
+
+test('an effect on another figure, and a condition, stay where they are', async () => {
+  const tokens = await placed(reset()); const other = tokens.find(t => !flag(t).primary);
+  await other.actor.createEmbeddedDocuments('Item', [effect('Bane')]);
+  await primaryOf(tokens).actor.createEmbeddedDocuments('Item', [{ name: 'Frightened', type: 'condition' }]); await settle();
+  assert.equal(tokens.filter(t => names(t).length).length, 2);
+});
+
+test('an expired effect that pf2e does not remove by itself goes with the primary one', async () => {
+  const tokens = await placed(reset()); game.pf2e.settings.automation.removeEffects = false;
+  try {
+    const [bane] = await primaryOf(tokens).actor.createEmbeddedDocuments('Item', [effect('Bane')]); await settle();
+    const all = tokens.map(t => t.actor.items.contents[0]); for (const e of all) e._source.expired = true; game.pf2e.effectTracker.effects = all;
+    await bane.delete(); await settle(); assert.ok(tokens.every(t => names(t).length === 0));
+  } finally { game.pf2e.settings.automation.removeEffects = true; }
+});
+
+test('an effect granted by an ability of the creature is removed from every figure again', async () => {
+  const tokens = await placed(reset()); const primary = primaryOf(tokens).actor;
+  const [stance] = await primary.createEmbeddedDocuments('Item', [{ name: 'Stance', type: 'action', system: {} }]);
+  const [guard] = await primary.createEmbeddedDocuments('Item', [effect('Guard')]); guard.flags.pf2e = { grantedBy: { id: stance.id } }; await settle();
+  assert.ok(tokens.every(t => names(t).includes('Guard')));
+  await guard.delete(); await settle(); assert.ok(tokens.every(t => !names(t).includes('Guard')));
+});
