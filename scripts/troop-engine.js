@@ -329,6 +329,15 @@ async function mirrorUpdatedEffect(item, changes, options) {
   }));
 }
 
+// PF2e's effect tracker removes expired effects from every figure; deleting them a second time is an error.
+function removedByPF2e(effect) {
+  return Boolean(
+    effect.isExpired &&
+    game.pf2e.settings.automation.removeEffects &&
+    game.pf2e.effectTracker.effects.includes(effect)
+  );
+}
+
 async function mirrorDeletedEffect(item, options) {
   if (!isAutomationGM() || options?.[EFFECT_SYNC_OPTION]) return;
   // Effects removed together are reported one by one: wait until all of them are gone.
@@ -340,6 +349,7 @@ async function mirrorDeletedEffect(item, options) {
 
   await Promise.all(context.siblings.map(async (actor) => {
     const ids = findMirrors(actor, item)
+      .filter((candidate) => !removedByPF2e(candidate))
       // Its granter on this figure goes too, and PF2e then removes both.
       .filter((candidate) => !(removedWithGranter && grantingEffect(candidate)))
       .map((candidate) => candidate.id);

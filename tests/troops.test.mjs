@@ -235,6 +235,16 @@ test('an effect from before the expansion is changed and removed on all figures 
   await bane.delete(); await settle(); assert.ok(tokens.every(t => names(t).length === 0));
 });
 
+test('an effect that runs out is removed from every figure without errors', async () => {
+  const tokens = await placed(reset());
+  await primaryOf(tokens).actor.createEmbeddedDocuments('Item', [effect('Bane')]); await settle();
+  // pf2e's effect tracker removes expired effects from one actor after the other.
+  const all = tokens.map(t => t.actor.items.contents[0]); for (const e of all) e._source.expired = true;
+  game.pf2e.effectTracker.effects = all;
+  for (const t of tokens) await t.actor.deleteEmbeddedDocuments('Item', t.actor.items.filter(i => i.isExpired).map(i => i.id));
+  await settle(); assert.ok(tokens.every(t => names(t).length === 0)); assert.deepEqual(errors(), []);
+});
+
 test('an expired effect that pf2e does not remove by itself goes with the primary one', async () => {
   const tokens = await placed(reset()); game.pf2e.settings.automation.removeEffects = false;
   try {
