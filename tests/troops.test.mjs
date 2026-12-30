@@ -190,6 +190,24 @@ test('a figure that has its own tracker entry stays at every threshold', async (
   game.combats = [];
 });
 
+test('after the primary figure was deleted by hand, effects are still copied and segments removed whole', async () => {
+  const scene = reset(); const tokens = await placed(scene); const primary = primaryOf(tokens);
+  await scene.deleteEmbeddedDocuments('Token', [primary.id]);
+  const next = troop(scene).find(t => flag(t).segment === 0 && flag(t).figure === 1);
+  await next.actor.createEmbeddedDocuments('Item', [effect('Bane')]); await settle();
+  assert.equal(troop(scene).filter(t => names(t).length === 1).length, 15);
+  await setHp(next, 60); assert.deepEqual(segments(troop(scene)), { 0: 3, 1: 4, 2: 4 });
+});
+
+test('effects of the deleted primary figure can still be removed through the new one', async () => {
+  const scene = reset(); const tokens = await placed(scene); const primary = primaryOf(tokens);
+  await primary.actor.createEmbeddedDocuments('Item', [effect('Bane')]); await settle();
+  await scene.deleteEmbeddedDocuments('Token', [primary.id]);
+  const next = troop(scene).find(t => flag(t).segment === 0 && flag(t).figure === 1);
+  await next.actor.items.contents[0].delete(); await settle();
+  assert.ok(troop(scene).every(t => names(t).length === 0)); assert.deepEqual(errors(), []);
+});
+
 test('an expired effect that pf2e does not remove by itself goes with the primary one', async () => {
   const tokens = await placed(reset()); game.pf2e.settings.automation.removeEffects = false;
   try {

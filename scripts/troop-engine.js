@@ -71,15 +71,15 @@ function groupTokens(scene, troopId) {
     .sort(comparePosition);
 }
 
-function isPrimaryToken(token) {
-  const flag = moduleFlag(token);
-  return Boolean(flag?.primary || (Number(flag?.segment) === 0 && Number(flag?.figure) === 0));
+function compareFigure(a, b) {
+  const af = moduleFlag(a);
+  const bf = moduleFlag(b);
+  return (af.segment - bf.segment) || (af.figure - bf.figure) || a.id.localeCompare(b.id);
 }
 
+// If the primary figure was deleted by hand, the next one in line takes over.
 function primaryToken(tokens) {
-  return tokens.find((token) => moduleFlag(token)?.primary) ??
-    tokens.find((token) => Number(moduleFlag(token)?.segment) === 0 && Number(moduleFlag(token)?.figure) === 0) ??
-    tokens[0];
+  return tokens.find((token) => moduleFlag(token)?.primary) ?? [...tokens].sort(compareFigure)[0];
 }
 
 // The figure that stands for the troop in the combat tracker. A troop's combatant names no token, and PF2e then
@@ -264,13 +264,24 @@ function effectContext(item) {
   const token = item.parent?.token;
   const scene = token?.parent;
   const troopId = troopFlag(token)?.id;
-  if (!scene || !troopId || !moduleFlag(token)?.managed || !isPrimaryToken(token)) return null;
+  if (!scene || !troopId || !moduleFlag(token)?.managed) return null;
 
-  const siblings = groupTokens(scene, troopId)
-    .filter((entry) => moduleFlag(entry)?.managed && entry.id !== token.id)
+  const figures = groupTokens(scene, troopId).filter((entry) => moduleFlag(entry)?.managed);
+  if (primaryToken(figures) !== token) return null;
+  const siblings = figures
+    .filter((entry) => entry !== token)
     .map((entry) => entry.actor)
     .filter((actor, index, actors) => actor && actors.indexOf(actor) === index);
   return { siblings };
+}
+
+// The copies of the primary figure's effect on another figure.
+function findMirrors(actor, item) {
+  const copiesOf = (id) => actor.items.filter((candidate) => moduleFlag(candidate)?.primaryEffectId === id);
+  const copies = copiesOf(item.id);
+  // An effect that was itself a copy, from a primary figure that is gone.
+  const earlierId = moduleFlag(item)?.primaryEffectId;
+  return !copies.length && earlierId ? copiesOf(earlierId) : copies;
 }
 
 async function mirrorCreatedEffect(item, options) {
@@ -296,8 +307,7 @@ async function mirrorUpdatedEffect(item, changes, options) {
   if (!context) return;
 
   await Promise.all(context.siblings.map(async (actor) => {
-    const mirror = actor.items.find((candidate) => moduleFlag(candidate)?.primaryEffectId === item.id);
-    if (mirror) await mirror.update(foundry.utils.deepClone(changes), { [EFFECT_SYNC_OPTION]: true });
+    for (const mirror of findMirrors(actor, item)) await mirror.update(foundry.utils.deepClone(changes), { [EFFECT_SYNC_OPTION]: true });
   }));
 }
 
@@ -307,8 +317,7 @@ async function mirrorDeletedEffect(item, options) {
   if (!context) return;
 
   await Promise.all(context.siblings.map(async (actor) => {
-    const ids = actor.items
-      .filter((candidate) => moduleFlag(candidate)?.primaryEffectId === item.id)
+    const ids = findMirrors(actor, item)
       .map((candidate) => candidate.id);
     if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids, { [EFFECT_SYNC_OPTION]: true });
   }));
@@ -335,11 +344,7 @@ export async function formUpTroop(token, { notify = true } = {}) {
 
   const origin = formationOrigin(tokens);
   const gridSize = scene.grid.size;
-  const updates = tokens.sort((a, b) => {
-    const af = moduleFlag(a);
-    const bf = moduleFlag(b);
-    return (af.segment - bf.segment) || (af.figure - bf.figure);
-  }).map((entry, index) => ({
+  const updates = tokens.sort(compareFigure).map((entry, index) => ({
     _id: entry.id,
     x: origin.x + (index % FORMATION_SIZE) * gridSize,
     y: origin.y + Math.floor(index / FORMATION_SIZE) * gridSize,
