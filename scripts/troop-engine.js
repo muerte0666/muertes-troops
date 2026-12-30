@@ -156,8 +156,11 @@ export async function expandNativeFormation(scene, troopId) {
       }
     }
 
-    await scene.updateEmbeddedDocuments("Token", updates);
-    if (creates.length) await scene.createEmbeddedDocuments("Token", creates);
+    // Both or neither: segments marked as managed without their figures would never be expanded again.
+    await foundry.documents.modifyBatch([
+      { action: "update", documentName: "Token", updates, parent: scene },
+      { action: "create", documentName: "Token", data: creates, parent: scene },
+    ]);
     ui.notifications.info(localize("Info.Expanded", {
       name: ordered[0].name,
       count: ordered.length * FIGURES_PER_SEGMENT,

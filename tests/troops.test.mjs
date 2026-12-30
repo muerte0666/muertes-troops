@@ -150,6 +150,15 @@ test('segments that arrive late, on a slow connection, get their own numbers', a
   await setHp(troop(scene)[0], 60); assert.equal(troop(scene).length, 12);
 });
 
+test('a failed expansion leaves the troop as it was, and it can be repeated', async () => {
+  const scene = reset(); scene.actorData.guards = { type: 'npc', traits: ['troop'], hp: 90 }; flags.failCreate = false;
+  gm1.active = gm2.active = false; await scene.createEmbeddedDocuments('Token', native(4)); gm1.active = true;
+  flags.failCreate = true; hook('canvasReady'); await settle();
+  assert.equal(errors().length, 1); assert.ok(troop(scene).every(t => !flag(t) && t.width === 2));
+  writes.length = 0; hook('canvasReady'); await settle();
+  assert.equal(troop(scene).length, 16); assert.deepEqual(writes, ['updateToken+createToken']);
+});
+
 test('an expired effect that pf2e does not remove by itself goes with the primary one', async () => {
   const tokens = await placed(reset()); game.pf2e.settings.automation.removeEffects = false;
   try {
