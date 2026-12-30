@@ -399,6 +399,12 @@ export function registerTroopHooks() {
   });
 
   Hooks.on("updateActor", (actor, changes) => {
+    // The Assign Token button copies a figure's flags into the prototype token. New troops would then count as
+    // expanded already. Foundry saves it with "noHook", so it can only be taken out afterwards.
+    if (isAutomationGM() && changes.prototypeToken?.flags?.[MODULE_ID]?.managed) {
+      actor.update({ prototypeToken: { flags: { [MODULE_ID]: globalThis._del } } })
+        .catch((error) => reportOperationError("Prototype token cleanup", error));
+    }
     if (
       game.settings.get(MODULE_ID, "automaticThresholds") &&
       (

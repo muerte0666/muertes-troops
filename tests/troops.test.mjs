@@ -254,6 +254,18 @@ test('an expired effect that pf2e does not remove by itself goes with the primar
   } finally { game.pf2e.settings.automation.removeEffects = true; }
 });
 
+test('Assign Token on a figure does not leave its place in the troop in the prototype', async () => {
+  const tokens = await placed(reset()); const source = tokens[5].toObject(); const updates = [];
+  globalThis._del = Symbol('delete');
+  const actor = { update: async changes => { updates.push(changes); hook('updateActor', actor, changes, {}, 'gm1'); } };
+  // Foundry saves the prototype with "noHook": there is no preUpdateActor.
+  hook('updateActor', actor, { prototypeToken: { name: 'Guards', flags: { ...source.flags, other: { keep: true } } } }, {}, 'gm1');
+  assert.deepEqual(updates, [{ prototypeToken: { flags: { [ID]: _del } } }]);
+  hook('updateActor', actor, { prototypeToken: { name: 'Guards', flags: { other: {} } } }, {}, 'gm1');
+  hook('updateActor', actor, { name: 'x' }, {}, 'gm1');
+  assert.equal(updates.length, 1);
+});
+
 test('an effect granted by an ability of the creature is removed from every figure again', async () => {
   const tokens = await placed(reset()); const primary = primaryOf(tokens).actor;
   const [stance] = await primary.createEmbeddedDocuments('Item', [{ name: 'Stance', type: 'action', system: {} }]);
