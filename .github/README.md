@@ -21,7 +21,7 @@ Enable the module under **Manage Modules**. Use Foundry's package update control
 - Muerte's Troops expands each native Large segment into four Medium figure tokens, producing a 4×4 formation at full HP.
 - Crossing a PF2e troop threshold removes one complete four-figure segment.
 - At 0 HP, the primary figure remains in the encounter and follows PF2e's normal defeated-token rules.
-- PF2e Effects added to the primary figure are synchronized to every other surviving figure.
+- PF2e Effects added to the primary figure are synchronized to every other surviving figure. Effects of auras are not: PF2e applies them to each figure inside the aura.
 - The selected troop can be packed back into formation with **Form Up Selected Troop** in the token controls.
 
 The module preserves PF2e's native troop ID, synthetic actors, shared HP, combatant, initiative, and turn-marker behavior. It does not convert ordinary NPCs into troops; the actor must use PF2e's native `troop` trait and HP thresholds.

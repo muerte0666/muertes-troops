@@ -215,6 +215,14 @@ test('effects of the deleted primary figure can still be removed through the new
   assert.ok(troop(scene).every(t => names(t).length === 0)); assert.deepEqual(errors(), []);
 });
 
+test('an aura effect on the primary figure is not copied to figures outside the aura', async () => {
+  const tokens = await placed(reset()); const inAura = tokens.filter(t => flag(t).segment === 0);
+  // pf2e gives every token inside the aura the effect by itself.
+  for (const t of inAura) await t.actor.createEmbeddedDocuments('Item', [effect('Bane', { flags: { pf2e: { aura: { slug: 'bane', origin: 'Actor.x', removeOnExit: true } } } })]);
+  await settle();
+  assert.deepEqual(tokens.filter(t => names(t).length).length, 4); assert.ok(inAura.every(t => names(t).length === 1));
+});
+
 test('an effect that grants another effect gives every figure one of each, and both go again', async () => {
   const tokens = await placed(reset()); const primary = primaryOf(tokens).actor;
   const items = await primary.createEmbeddedDocuments('Item', [effect('Rally', { system: { grants: ['Rallied'] } })]); await settle();

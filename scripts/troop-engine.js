@@ -304,6 +304,8 @@ function findMirrors(actor, item) {
 
 async function mirrorCreatedEffect(item, options) {
   if (!isAutomationGM() || options?.[EFFECT_SYNC_OPTION]) return;
+  // PF2e adds an aura's effect to every token inside the aura, and removes it again, by itself.
+  if (item.flags?.[SYSTEM_ID]?.aura) return;
   // The copy of the granting effect grants this one again on each figure.
   if (grantingEffect(item)) return;
   const context = effectContext(item);
