@@ -7,6 +7,8 @@ const FIGURES_PER_SEGMENT = 4;
 const pendingExpansions = new Map();
 const pendingThresholdSync = new Map();
 const activeOperations = new Set();
+// Muerte's Reactions ignores moves with this option: no creature moved, the module only rearranged the figures.
+const NO_REACTIONS = { mrxSkip: true };
 const EFFECT_SYNC_OPTION = `${MODULE_ID}.effectSync`;
 
 // Every client elects the same connected GM for automatic document writes.
@@ -177,7 +179,7 @@ export async function expandNativeFormation(scene, troopId) {
 
     // Both or neither: segments marked as managed without their figures would never be expanded again.
     await foundry.documents.modifyBatch([
-      { action: "update", documentName: "Token", updates, parent: scene },
+      { action: "update", documentName: "Token", updates, parent: scene, ...NO_REACTIONS },
       { action: "create", documentName: "Token", data: creates, parent: scene },
     ]);
     ui.notifications.info(localize("Info.Expanded", {
@@ -253,7 +255,7 @@ export async function synchronizeThreshold(scene, troopId) {
         count: removeIds.length,
       }));
     }
-    await formUpTroop(tracked, { notify: false });
+    await formUpTroop(tracked, { notify: false, automatic: true });
   } finally {
     activeOperations.delete(key);
   }
@@ -357,7 +359,7 @@ async function mirrorDeletedEffect(item, options) {
   }));
 }
 
-export async function formUpTroop(token, { notify = true } = {}) {
+export async function formUpTroop(token, { notify = true, automatic = false } = {}) {
   if (!game.user.isGM) {
     ui.notifications.warn(localize("Errors.GMOnly"));
     return;
@@ -386,7 +388,7 @@ export async function formUpTroop(token, { notify = true } = {}) {
     height: 1,
   }));
 
-  await scene.updateEmbeddedDocuments("Token", updates);
+  await scene.updateEmbeddedDocuments("Token", updates, automatic ? { ...NO_REACTIONS } : {});
   if (notify) ui.notifications.info(localize("Info.Formed", { name: token.name }));
 }
 

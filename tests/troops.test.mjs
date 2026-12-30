@@ -266,6 +266,14 @@ test('Assign Token on a figure does not leave its place in the troop in the prot
   assert.equal(updates.length, 1);
 });
 
+test('moves made by expanding and by closing ranks are marked for Muerte\'s Reactions, Form Up by hand is not', async () => {
+  const scene = reset(); scene.actorData.guards = { type: 'npc', traits: ['troop'], hp: 90 }; log.length = 0;
+  await scene.createEmbeddedDocuments('Token', native(4)); await settle();
+  await setHp(troop(scene)[0], 60);
+  const moves = log.filter(o => o.action === 'update'); assert.equal(moves.length, 2); assert.ok(moves.every(o => o.mrxSkip === true));
+  await engine.formUpTroop(troop(scene)[0]); assert.ok(!log.at(-1).mrxSkip);
+});
+
 test('an effect granted by an ability of the creature is removed from every figure again', async () => {
   const tokens = await placed(reset()); const primary = primaryOf(tokens).actor;
   const [stance] = await primary.createEmbeddedDocuments('Item', [{ name: 'Stance', type: 'action', system: {} }]);
