@@ -1,4 +1,4 @@
-# Muerte's Troops 14.1.0
+# Muerte's Troops 14.1.1
 
 This module adapts the native PF2e troop implementation in Foundry VTT 14.
 

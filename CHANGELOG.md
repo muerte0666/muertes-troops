@@ -1,3 +1,9 @@
+## 14.1.1
+
+Thanks to Umek for contributing this change.
+
+- Leave the effects of auras to PF2e, so they apply only to the figures inside the aura instead of the whole troop.
+
 ## 14.1.0
 
 Thanks to Umek for reviewing Troops and contributing fixes and test coverage.
