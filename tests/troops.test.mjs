@@ -292,3 +292,8 @@ test('a granting effect from before the expansion takes its granted one along, w
   await primaryOf(tokens).actor.items.get('a').delete(); await settle();
   assert.ok(tokens.every(t => names(t).length === 0)); assert.deepEqual(errors(), []);
 });
+
+test('the buttons of the settings window use the colour of that window, not the light one of the dark Home window', async () => {
+  const { readFileSync } = await import('node:fs'); const css = readFileSync(new URL('../styles/muertes-troops.css', import.meta.url), 'utf8');
+  assert.match(css, /\.mtroops-settingsLauncher \.mtroops-homeBtn \{[^}]*color: inherit;/);
+});

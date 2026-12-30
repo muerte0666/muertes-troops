@@ -190,6 +190,11 @@
   padding: 12px;
 }
 
+.mtroops-settingsLauncher .mtroops-homeBtn {
+  color: inherit;
+  border-color: currentcolor;
+}
+
 .mtroops-settingsLauncher p {
   margin: 0;
 }
