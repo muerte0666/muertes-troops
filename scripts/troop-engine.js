@@ -275,10 +275,23 @@ function effectContext(item) {
   return { siblings };
 }
 
+function grantingEffect(item) {
+  const granter = item.parent.items.get(item.flags?.[SYSTEM_ID]?.grantedBy?.id);
+  return granter?.type === "effect" ? granter : null;
+}
+
 // The copies of the primary figure's effect on another figure.
 function findMirrors(actor, item) {
   const copiesOf = (id) => actor.items.filter((candidate) => moduleFlag(candidate)?.primaryEffectId === id);
   const copies = copiesOf(item.id);
+  const granter = copies.length ? null : grantingEffect(item);
+  if (granter) {
+    const granterIds = findMirrors(actor, granter).map((candidate) => candidate.id);
+    return actor.items.filter((candidate) =>
+      granterIds.includes(candidate.flags?.[SYSTEM_ID]?.grantedBy?.id) &&
+      candidate._stats?.compendiumSource === item._stats?.compendiumSource
+    );
+  }
   // An effect that was itself a copy, from a primary figure that is gone.
   const earlierId = moduleFlag(item)?.primaryEffectId;
   return !copies.length && earlierId ? copiesOf(earlierId) : copies;
@@ -286,6 +299,8 @@ function findMirrors(actor, item) {
 
 async function mirrorCreatedEffect(item, options) {
   if (!isAutomationGM() || options?.[EFFECT_SYNC_OPTION]) return;
+  // The copy of the granting effect grants this one again on each figure.
+  if (grantingEffect(item)) return;
   const context = effectContext(item);
   if (!context) return;
 
@@ -313,11 +328,17 @@ async function mirrorUpdatedEffect(item, changes, options) {
 
 async function mirrorDeletedEffect(item, options) {
   if (!isAutomationGM() || options?.[EFFECT_SYNC_OPTION]) return;
+  // Effects removed together are reported one by one: wait until all of them are gone.
+  await Promise.resolve();
+  const granterId = item.flags?.[SYSTEM_ID]?.grantedBy?.id;
+  const removedWithGranter = Boolean(granterId) && !item.parent?.items.has(granterId);
   const context = effectContext(item);
   if (!context) return;
 
   await Promise.all(context.siblings.map(async (actor) => {
     const ids = findMirrors(actor, item)
+      // Its granter on this figure goes too, and PF2e then removes both.
+      .filter((candidate) => !(removedWithGranter && grantingEffect(candidate)))
       .map((candidate) => candidate.id);
     if (ids.length) await actor.deleteEmbeddedDocuments("Item", ids, { [EFFECT_SYNC_OPTION]: true });
   }));

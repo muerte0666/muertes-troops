@@ -208,6 +208,24 @@ test('effects of the deleted primary figure can still be removed through the new
   assert.ok(troop(scene).every(t => names(t).length === 0)); assert.deepEqual(errors(), []);
 });
 
+test('an effect that grants another effect gives every figure one of each, and both go again', async () => {
+  const tokens = await placed(reset()); const primary = primaryOf(tokens).actor;
+  const items = await primary.createEmbeddedDocuments('Item', [effect('Rally', { system: { grants: ['Rallied'] } })]); await settle();
+  for (const t of tokens) assert.deepEqual(names(t), ['Rallied', 'Rally']);
+  await items.find(i => i.name === 'Rallied').update({ 'system.badge.value': 2 }); await settle();
+  for (const t of tokens) assert.equal(t.actor.items.find(i => i.name === 'Rallied').system.badge?.value, 2);
+  await items.find(i => i.name === 'Rally').delete(); await settle();
+  for (const t of tokens) assert.deepEqual(names(t), []);
+  assert.deepEqual(errors(), []);
+});
+
+test('removing only the granted effect removes it from every figure', async () => {
+  const tokens = await placed(reset()); const primary = primaryOf(tokens).actor;
+  const items = await primary.createEmbeddedDocuments('Item', [effect('Rally', { system: { grants: ['Rallied'] } })]); await settle();
+  await items.find(i => i.name === 'Rallied').delete(); await settle();
+  for (const t of tokens) assert.deepEqual(names(t), ['Rally']);
+});
+
 test('an expired effect that pf2e does not remove by itself goes with the primary one', async () => {
   const tokens = await placed(reset()); game.pf2e.settings.automation.removeEffects = false;
   try {
