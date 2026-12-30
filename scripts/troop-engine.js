@@ -282,7 +282,10 @@ function grantingEffect(item) {
 
 // The copies of the primary figure's effect on another figure.
 function findMirrors(actor, item) {
-  const copiesOf = (id) => actor.items.filter((candidate) => moduleFlag(candidate)?.primaryEffectId === id);
+  // Figures split off from a segment have its effects under the same id.
+  const copiesOf = (id) => actor.items.filter((candidate) =>
+    candidate.id === id || moduleFlag(candidate)?.primaryEffectId === id
+  );
   const copies = copiesOf(item.id);
   const granter = copies.length ? null : grantingEffect(item);
   if (granter) {

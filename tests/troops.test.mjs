@@ -226,6 +226,15 @@ test('removing only the granted effect removes it from every figure', async () =
   for (const t of tokens) assert.deepEqual(names(t), ['Rally']);
 });
 
+test('an effect from before the expansion is changed and removed on all figures that got it', async () => {
+  const scene = reset(); const tokens = await placed(scene, { n: 1, delta: { items: [{ _id: 'old', ...effect('Bane') }] } });
+  assert.ok(tokens.every(t => names(t).join() === 'Bane'));
+  const bane = primaryOf(tokens).actor.items.get('old');
+  await bane.update({ 'system.badge.value': 2 }); await settle();
+  assert.ok(tokens.every(t => t.actor.items.contents[0].system.badge?.value === 2));
+  await bane.delete(); await settle(); assert.ok(tokens.every(t => names(t).length === 0));
+});
+
 test('an expired effect that pf2e does not remove by itself goes with the primary one', async () => {
   const tokens = await placed(reset()); game.pf2e.settings.automation.removeEffects = false;
   try {
@@ -241,4 +250,11 @@ test('an effect granted by an ability of the creature is removed from every figu
   const [guard] = await primary.createEmbeddedDocuments('Item', [effect('Guard')]); guard.flags.pf2e = { grantedBy: { id: stance.id } }; await settle();
   assert.ok(tokens.every(t => names(t).includes('Guard')));
   await guard.delete(); await settle(); assert.ok(tokens.every(t => !names(t).includes('Guard')));
+});
+
+test('a granting effect from before the expansion takes its granted one along, without errors', async () => {
+  const items = [{ _id: 'a', ...effect('Rally') }, { _id: 'b', ...effect('Rallied', { flags: { pf2e: { grantedBy: { id: 'a' } } } }) }];
+  const tokens = await placed(reset(), { n: 1, delta: { items } });
+  await primaryOf(tokens).actor.items.get('a').delete(); await settle();
+  assert.ok(tokens.every(t => names(t).length === 0)); assert.deepEqual(errors(), []);
 });
