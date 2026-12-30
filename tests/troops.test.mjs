@@ -159,6 +159,13 @@ test('a failed expansion leaves the troop as it was, and it can be repeated', as
   assert.equal(troop(scene).length, 16); assert.deepEqual(writes, ['updateToken+createToken']);
 });
 
+test('form up while the figures are still sliding ends on the grid', async () => {
+  const scene = reset(); const tokens = await placed(scene);
+  for (const t of tokens) { t.shown = { x: t._source.x - 137, y: t._source.y - 61 }; }
+  await engine.formUpTroop(tokens[0]); for (const t of tokens) t.shown = null;
+  assert.deepEqual(spots(tokens), square(4, 4));
+});
+
 test('an expired effect that pf2e does not remove by itself goes with the primary one', async () => {
   const tokens = await placed(reset()); game.pf2e.settings.automation.removeEffects = false;
   try {

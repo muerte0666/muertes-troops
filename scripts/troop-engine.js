@@ -60,8 +60,9 @@ function operationKey(scene, troopId) {
   return `${scene.id}.${troopId}`;
 }
 
+// token.x and token.y change while a token slides across the map; _source holds where it really is.
 function comparePosition(a, b) {
-  return (a.y - b.y) || (a.x - b.x) || a.id.localeCompare(b.id);
+  return (a._source.y - b._source.y) || (a._source.x - b._source.x) || a.id.localeCompare(b.id);
 }
 
 function groupTokens(scene, troopId) {
@@ -83,8 +84,8 @@ function primaryToken(tokens) {
 
 function formationOrigin(tokens) {
   return {
-    x: Math.min(...tokens.map((token) => token.x)),
-    y: Math.min(...tokens.map((token) => token.y)),
+    x: Math.min(...tokens.map((token) => token._source.x)),
+    y: Math.min(...tokens.map((token) => token._source.y)),
   };
 }
 
@@ -127,8 +128,8 @@ export async function expandNativeFormation(scene, troopId) {
 
     for (const [index, token] of ordered.entries()) {
       const segment = firstSegment + index;
-      const segmentX = expanded.length ? token.x : origin.x + (index % 2) * 2 * gridSize;
-      const segmentY = expanded.length ? token.y : origin.y + Math.floor(index / 2) * 2 * gridSize;
+      const segmentX = expanded.length ? token._source.x : origin.x + (index % 2) * 2 * gridSize;
+      const segmentY = expanded.length ? token._source.y : origin.y + Math.floor(index / 2) * 2 * gridSize;
       const baseFlag = { managed: true, primary: segment === 0, segment, figure: 0 };
 
       updates.push({
