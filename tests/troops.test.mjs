@@ -141,6 +141,15 @@ test('an effect on another figure, and a condition, stay where they are', async 
   assert.equal(tokens.filter(t => names(t).length).length, 2);
 });
 
+test('segments that arrive late, on a slow connection, get their own numbers', async () => {
+  const scene = reset(); scene.actorData.guards = { type: 'npc', traits: ['troop'], hp: 90 }; const [first, ...others] = native(4);
+  await scene.createEmbeddedDocuments('Token', [first]); await settle();
+  await scene.createEmbeddedDocuments('Token', others); await settle();
+  assert.deepEqual(segments(troop(scene)), { 0: 4, 1: 4, 2: 4, 3: 4 });
+  assert.deepEqual(spots(troop(scene)), square(4, 4)); assert.equal(troop(scene).filter(t => flag(t).primary).length, 1);
+  await setHp(troop(scene)[0], 60); assert.equal(troop(scene).length, 12);
+});
+
 test('an expired effect that pf2e does not remove by itself goes with the primary one', async () => {
   const tokens = await placed(reset()); game.pf2e.settings.automation.removeEffects = false;
   try {

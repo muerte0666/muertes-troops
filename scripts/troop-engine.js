@@ -106,8 +106,16 @@ export async function expandNativeFormation(scene, troopId) {
     return;
   }
 
-  const nativeSegments = groupTokens(scene, troopId).filter((token) => !moduleFlag(token)?.managed);
+  const group = groupTokens(scene, troopId);
+  const nativeSegments = group.filter((token) => !moduleFlag(token)?.managed);
   if (!nativeSegments.length) return;
+
+  // PF2e sends the dragged token and the other segments separately, so some can arrive after the first
+  // were expanded. They continue the numbering and are expanded where they stand.
+  const expanded = group.filter((token) => moduleFlag(token)?.managed);
+  const firstSegment = expanded.length
+    ? Math.max(...expanded.map((token) => Number(moduleFlag(token).segment) || 0)) + 1
+    : 0;
 
   activeOperations.add(key);
   try {
@@ -117,11 +125,10 @@ export async function expandNativeFormation(scene, troopId) {
     const updates = [];
     const creates = [];
 
-    for (const [segment, token] of ordered.entries()) {
-      const segmentColumn = segment % 2;
-      const segmentRow = Math.floor(segment / 2);
-      const segmentX = origin.x + segmentColumn * 2 * gridSize;
-      const segmentY = origin.y + segmentRow * 2 * gridSize;
+    for (const [index, token] of ordered.entries()) {
+      const segment = firstSegment + index;
+      const segmentX = expanded.length ? token.x : origin.x + (index % 2) * 2 * gridSize;
+      const segmentY = expanded.length ? token.y : origin.y + Math.floor(index / 2) * 2 * gridSize;
       const baseFlag = { managed: true, primary: segment === 0, segment, figure: 0 };
 
       updates.push({
