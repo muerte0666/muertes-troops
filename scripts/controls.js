@@ -14,7 +14,6 @@ export function registerSceneControls() {
       visible: true,
       button: true,
       onChange: () => formUpTroop(canvas.tokens.controlled[0]?.document),
-      onClick: () => formUpTroop(canvas.tokens.controlled[0]?.document),
     };
 
     if (Array.isArray(tokenControls.tools)) tokenControls.tools.push(tool);

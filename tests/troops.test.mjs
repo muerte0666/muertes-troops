@@ -124,6 +124,13 @@ test('form up on nothing or on an ordinary creature only says what to select', a
   reset(); await engine.formUpTroop(undefined); assert.match(notes[0][1], /SelectTroop/); assert.deepEqual(writes, []);
 });
 
+test('the token button is there for the GM only', () => {
+  reset(); const tools = {}; hook('getSceneControlButtons', { tokens: { tools } });
+  assert.equal(tools.muertesTroopsFormUp.name, 'muertesTroopsFormUp'); assert.equal(typeof tools.muertesTroopsFormUp.onChange, 'function');
+  assert.equal(tools.muertesTroopsFormUp.onClick, undefined, 'Foundry 14 runs onChange and onClick for one click');
+  game.user = player; const none = {}; hook('getSceneControlButtons', { tokens: { tools: none } }); assert.deepEqual(none, {});
+});
+
 test('an effect on the primary figure is copied to all, follows changes and is removed with it', async () => {
   const tokens = await placed(reset()); const primary = primaryOf(tokens);
   const [bane] = await primary.actor.createEmbeddedDocuments('Item', [effect('Bane')]); await settle();
