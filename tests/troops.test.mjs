@@ -274,6 +274,10 @@ test('moves made by expanding and by closing ranks are marked for Muerte\'s Reac
   await engine.formUpTroop(troop(scene)[0]); assert.ok(!log.at(-1).mrxSkip);
 });
 
+test('the title of the Home window shows the installed version', () => {
+  reset(); assert.equal(new TroopsHomeApp().title, "Muerte's Troops v14.0.4");
+});
+
 test('an effect granted by an ability of the creature is removed from every figure again', async () => {
   const tokens = await placed(reset()); const primary = primaryOf(tokens).actor;
   const [stance] = await primary.createEmbeddedDocuments('Item', [{ name: 'Stance', type: 'action', system: {} }]);

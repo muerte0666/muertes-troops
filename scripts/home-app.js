@@ -19,6 +19,10 @@ export class TroopsHomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
     main: { template: `modules/${MTROOPS.ID}/templates/home.hbs` },
   };
 
+  get title() {
+    return `${MTROOPS.NAME} v${game.modules.get(MTROOPS.ID)?.version ?? MTROOPS.VERSION}`;
+  }
+
   async _prepareContext() {
     return {
       version: game.modules.get(MTROOPS.ID)?.version ?? MTROOPS.VERSION,
