@@ -1,3 +1,19 @@
+## 14.1.0
+
+Thanks to Umek for reviewing Troops and contributing fixes and test coverage.
+
+- Keep the figure that PF2e uses in the combat tracker when a troop shrinks, so the troop stays in the encounter.
+- Continue the segment numbers when some segments arrive late, instead of placing them on top of the first ones.
+- Expand a troop in one write, so a failure no longer leaves it incomplete.
+- Remove the troop figure data from the prototype token after **Assign Token**, so new troops expand again.
+- Let the next figure take over when the primary figure is deleted by hand.
+- Copy an effect that grants another effect once per figure, and remove both together.
+- Change and remove effects that a troop had before it was expanded.
+- Avoid an error when an effect on a troop runs out.
+- Do not trigger movement prompts in Muerte's Reactions when figures are expanded or close ranks after a threshold.
+- Form up on the grid while figures are still moving, and only once per click.
+- Show the installed version in the Home window title, and make the settings buttons readable with the light theme.
+
 ## 14.0.4
 
 - Distribution packaging: Foundry v14 only; public GitHub release delivery.
