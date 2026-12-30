@@ -82,6 +82,19 @@ function primaryToken(tokens) {
     tokens[0];
 }
 
+// The figure that stands for the troop in the combat tracker. A troop's combatant names no token, and PF2e then
+// takes the first one in the scene. Initiative rolled from a figure's sheet adds a combatant for that figure alone,
+// which would leave the fight together with it.
+function trackerToken(scene, tokens) {
+  const ids = new Set(tokens.map((token) => token.id));
+  for (const combat of game.combats ?? []) {
+    for (const combatant of combat.combatants) {
+      if (combatant.sceneId === scene.id && ids.has(combatant.tokenId)) return scene.tokens.get(combatant.tokenId);
+    }
+  }
+  return scene.tokens.find((token) => ids.has(token.id));
+}
+
 function formationOrigin(tokens) {
   return {
     x: Math.min(...tokens.map((token) => token._source.x)),
@@ -123,11 +136,16 @@ export async function expandNativeFormation(scene, troopId) {
     const gridSize = scene.grid.size;
     const origin = formationOrigin(nativeSegments);
     const ordered = [...nativeSegments].sort(comparePosition);
+    const tracked = trackerToken(scene, nativeSegments);
+    // The tracker's figure is the primary one, wherever it stands: it is what remains at 0 HP.
+    const numbered = expanded.length
+      ? ordered
+      : [...ordered].sort((a, b) => (b === tracked) - (a === tracked));
     const updates = [];
     const creates = [];
 
     for (const [index, token] of ordered.entries()) {
-      const segment = firstSegment + index;
+      const segment = firstSegment + numbered.indexOf(token);
       const segmentX = expanded.length ? token._source.x : origin.x + (index % 2) * 2 * gridSize;
       const segmentY = expanded.length ? token._source.y : origin.y + Math.floor(index / 2) * 2 * gridSize;
       const baseFlag = { managed: true, primary: segment === 0, segment, figure: 0 };
@@ -203,7 +221,8 @@ export async function synchronizeThreshold(scene, troopId) {
   }
 
   const tokens = groupTokens(scene, troopId).filter((token) => moduleFlag(token)?.managed);
-  const actor = tokens[0]?.actor;
+  const tracked = trackerToken(scene, tokens);
+  const actor = tracked?.actor;
   if (!actor) return;
 
   const desired = desiredSegmentCount(actor);
@@ -214,14 +233,15 @@ export async function synchronizeThreshold(scene, troopId) {
     group.push(token);
     groups.set(segment, group);
   }
-  const presentSegments = [...groups.keys()].sort((a, b) => a - b);
+  const primary = primaryToken(tokens);
+  const keepFirst = [tracked, primary].map((token) => Number(moduleFlag(token).segment));
+  const presentSegments = [...new Set([...keepFirst, ...[...groups.keys()].sort((a, b) => a - b)])];
   if (presentSegments.length <= desired) return;
 
   const removeSegments = presentSegments.slice(desired);
-  const primary = primaryToken(tokens);
   const removeIds = removeSegments
     .flatMap((segment) => groups.get(segment).map((token) => token.id))
-    .filter((id) => id !== primary?.id);
+    .filter((id) => id !== tracked.id);
   if (!removeIds.length) return;
 
   activeOperations.add(key);
@@ -233,8 +253,7 @@ export async function synchronizeThreshold(scene, troopId) {
         count: removeIds.length,
       }));
     }
-    const survivor = primary ?? tokens.find((token) => !removeIds.includes(token.id));
-    if (survivor) await formUpTroop(survivor, { notify: false });
+    await formUpTroop(tracked, { notify: false });
   } finally {
     activeOperations.delete(key);
   }

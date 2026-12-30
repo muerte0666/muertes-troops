@@ -166,6 +166,30 @@ test('form up while the figures are still sliding ends on the grid', async () =>
   assert.deepEqual(spots(tokens), square(4, 4));
 });
 
+test('the primary figure is the one pf2e uses in the combat tracker', async () => {
+  const scene = reset(); scene.actorData.guards = { type: 'npc', traits: ['troop'], hp: 90 };
+  await scene.createEmbeddedDocuments('Token', native(4).reverse()); await settle();
+  const [first] = troop(scene); assert.equal(primaryOf(troop(scene)), first); assert.equal(flag(first).segment, 0);
+  assert.deepEqual(spots(troop(scene)), square(4, 4)); await setHp(first, 0); assert.deepEqual(troop(scene), [first]);
+});
+
+test('a troop expanded by an older version keeps that figure too', async () => {
+  const scene = reset(); const tokens = await placed(scene); const first = tokens[0];
+  // Older versions numbered by position only: the first token could be in the last segment.
+  for (const t of tokens) t._source.flags[ID] = { ...flag(t), segment: 3 - flag(t).segment, primary: flag(t).segment === 3 && flag(t).figure === 0 };
+  await setHp(first, 60); assert.equal(troop(scene).length, 12); assert.ok(scene.tokens.has(first.id));
+  await setHp(first, 30); assert.equal(troop(scene).length, 8); assert.ok(scene.tokens.has(first.id));
+  await setHp(first, 0); assert.deepEqual(troop(scene), [first]);
+});
+
+test('a figure that has its own tracker entry stays at every threshold', async () => {
+  // Rolling initiative from a figure's sheet makes pf2e add that one token to the fight.
+  const scene = reset(); const tokens = await placed(scene); const last = tokens.find(t => flag(t).segment === 3 && flag(t).figure === 2);
+  game.combats = [{ combatants: [{ sceneId: 'other', tokenId: tokens[5].id }, { sceneId: scene.id, tokenId: last.id }] }];
+  for (const [hp, left] of [[60, 12], [30, 8], [0, 1]]) { await setHp(last, hp); assert.equal(troop(scene).length, left); assert.ok(scene.tokens.has(last.id)); }
+  game.combats = [];
+});
+
 test('an expired effect that pf2e does not remove by itself goes with the primary one', async () => {
   const tokens = await placed(reset()); game.pf2e.settings.automation.removeEffects = false;
   try {
